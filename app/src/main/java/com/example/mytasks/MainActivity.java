@@ -1,1 +1,210 @@
-package com.example.mytasks; import android.app.Activity; import android.app.AlarmManager; import android.app.Notification; import android.app.NotificationChannel; import android.app.NotificationManager; import android.app.PendingIntent; import android.content.BroadcastReceiver; import android.content.Context; import android.content.Intent; import android.content.SharedPreferences; import android.os.Build; import android.os.Bundle; import android.webkit.JavascriptInterface; import android.webkit.WebResourceRequest; import android.webkit.WebView; import android.webkit.WebViewClient; import org.json.JSONObject; import java.util.Calendar; import java.util.Map; public class MainActivity extends Activity { private static final String STORE="scheduled_reminders"; private static final String CHANNEL="task_reminders"; private WebView web; @Override protected void onCreate(Bundle state) { super.onCreate(state); if(Build.VERSION.SDK_INT>=26){ NotificationChannel ch=new NotificationChannel(CHANNEL,"تذكيرات المهام",NotificationManager.IMPORTANCE_HIGH); ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(ch); } web=new WebView(this); web.getSettings().setJavaScriptEnabled(true); web.getSettings().setDomStorageEnabled(true); web.getSettings().setAllowFileAccess(true); web.getSettings().setAllowFileAccessFromFileURLs(false); web.getSettings().setAllowUniversalAccessFromFileURLs(false); web.addJavascriptInterface(new Bridge(),"Android"); web.setWebViewClient(new WebViewClient(){ @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){ return !r.getUrl().toString().equals("file:///android_asset/index.html"); } }); setContentView(web); web.loadUrl("file:///android_asset/index.html"); } public class Bridge { @JavascriptInterface public void schedule(String id,String title,long at,boolean repeat){ if(at<=System.currentTimeMillis())return; try{ JSONObject data=new JSONObject(); data.put("title",title); data.put("at",at); data.put("repeat",repeat); getSharedPreferences(STORE,MODE_PRIVATE).edit().putString(id,data.toString()).apply(); plan(MainActivity.this,id,title,at); if(Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED){ runOnUiThread(()->requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},7)); } }catch(Exception ignored){} } @JavascriptInterface public void cancel(String id){ getSharedPreferences(STORE,MODE_PRIVATE).edit().remove(id).apply(); cancelAlarm(MainActivity.this,id); } } private static long nextDay(long at){ Calendar cal=Calendar.getInstance(); cal.setTimeInMillis(at); do{ cal.add(Calendar.DAY_OF_YEAR,1); }while(cal.getTimeInMillis()<=System.currentTimeMillis()); return cal.getTimeInMillis(); } private static PendingIntent alarmIntent(Context c,String id,String title,int flags){ Intent i=new Intent(c,ReminderReceiver.class); i.putExtra("id",id); i.putExtra("title",title); i.setAction("reminder."+id); return PendingIntent.getBroadcast(c,id.hashCode(),i,flags|PendingIntent.FLAG_IMMUTABLE); } private static void plan(Context c,String id,String title,long at){ AlarmManager manager=(AlarmManager)c.getSystemService(Context.ALARM_SERVICE); if(manager!=null)manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,at,alarmIntent(c,id,title,PendingIntent.FLAG_UPDATE_CURRENT)); } private static void cancelAlarm(Context c,String id){ PendingIntent p=alarmIntent(c,id,"",PendingIntent.FLAG_NO_CREATE); if(p!=null){ AlarmManager manager=(AlarmManager)c.getSystemService(Context.ALARM_SERVICE); if(manager!=null)manager.cancel(p); p.cancel(); } } public static class ReminderReceiver extends BroadcastReceiver { @Override public void onReceive(Context c,Intent i){ String id=i.getStringExtra("id"); if(id==null)return; SharedPreferences prefs=c.getSharedPreferences(STORE,Context.MODE_PRIVATE); String raw=prefs.getString(id,null); if(raw==null)return; String title="لديك مهمة الآن"; try{ JSONObject item=new JSONObject(raw); title=item.getString("title"); if(item.optBoolean("repeat",false)){ long next=nextDay(item.getLong("at")); item.put("at",next); prefs.edit().putString(id,item.toString()).apply(); plan(c,id,title,next); }else{ prefs.edit().remove(id).apply(); } }catch(Exception e){ prefs.edit().remove(id).apply(); } if(Build.VERSION.SDK_INT>=33 && c.checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED)return; Intent open=new Intent(c,MainActivity.class); PendingIntent click=PendingIntent.getActivity(c,0,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE); Notification.Builder builder=Build.VERSION.SDK_INT>=26?new Notification.Builder(c,CHANNEL):new Notification.Builder(c); Notification notification=builder.setSmallIcon(android.R.drawable.ic_popup_reminder).setContentTitle("تذكير بمهمة").setContentText(title).setContentIntent(click).setAutoCancel(true).build(); ((NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(id.hashCode(),notification); } } public static class RestoreReceiver extends BroadcastReceiver { @Override public void onReceive(Context c,Intent i){ SharedPreferences prefs=c.getSharedPreferences(STORE,Context.MODE_PRIVATE); for(Map.Entry<String,?> entry:prefs.getAll().entrySet()){ try{ JSONObject item=new JSONObject((String)entry.getValue()); long at=item.getLong("at"); boolean repeat=item.optBoolean("repeat",false); if(at>System.currentTimeMillis()){ plan(c,entry.getKey(),item.getString("title"),at); }else if(repeat){ long next=nextDay(at); item.put("at",next); prefs.edit().putString(entry.getKey(),item.toString()).apply(); plan(c,entry.getKey(),item.getString("title"),next); }else{ prefs.edit().remove(entry.getKey()).apply(); } }catch(Exception ignored){} } } } }
+package com.example.mytasks;
+import android.app.Activity;
+import android.app.AlarmManager;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.PowerManager;
+import android.provider.Settings;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import org.json.JSONObject;
+import java.util.Calendar;
+import java.util.Map;
+
+public class MainActivity extends Activity {
+    WebView wv;
+
+    static class Sched {
+        static final String CH = "task_reminders2";
+        static final String PREF = "reminders_v2";
+
+        static void channel(Context c) {
+            if (Build.VERSION.SDK_INT >= 26) {
+                NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+                NotificationChannel ch = new NotificationChannel(CH, "تذكيرات المهام", NotificationManager.IMPORTANCE_HIGH);
+                ch.enableVibration(true);
+                nm.createNotificationChannel(ch);
+            }
+        }
+
+        static int flags() {
+            int f = PendingIntent.FLAG_UPDATE_CURRENT;
+            if (Build.VERSION.SDK_INT >= 23) f |= PendingIntent.FLAG_IMMUTABLE;
+            return f;
+        }
+
+        static PendingIntent pi(Context c, String id) {
+            Intent i = new Intent(c, ReminderReceiver.class);
+            i.setData(Uri.parse("mytasks://alarm/" + Uri.encode(id)));
+            return PendingIntent.getBroadcast(c, id.hashCode(), i, flags());
+        }
+
+        static void arm(Context c, String id, long at) {
+            AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+            PendingIntent p = pi(c, id);
+            try {
+                PendingIntent sp = PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), flags());
+                am.setAlarmClock(new AlarmManager.AlarmClockInfo(at, sp), p);
+            } catch (Exception e) {
+                try { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p); } catch (Exception e2) { }
+            }
+        }
+
+        static void disarm(Context c, String id) {
+            try {
+                AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+                am.cancel(pi(c, id));
+            } catch (Exception e) { }
+        }
+
+        static long next(long a, int r, long limit) {
+            Calendar cal = Calendar.getInstance();
+            cal.setTimeInMillis(a);
+            int g = 0;
+            do {
+                if (r == -1) cal.add(Calendar.YEAR, 1); else cal.add(Calendar.DAY_OF_YEAR, r);
+                g++;
+            } while (cal.getTimeInMillis() <= limit && g < 4000);
+            return cal.getTimeInMillis();
+        }
+
+        static void set(Context c, String id, String title, long at, int r) {
+            long now = System.currentTimeMillis();
+            if (r == 0 && at < now) return;
+            if (r != 0 && at <= now) at = next(at, r, now);
+            try {
+                JSONObject o = new JSONObject();
+                o.put("t", title);
+                o.put("a", at);
+                o.put("r", r);
+                c.getSharedPreferences(PREF, 0).edit().putString(id, o.toString()).apply();
+            } catch (Exception e) { }
+            arm(c, id, at);
+        }
+
+        static void cancel(Context c, String id) {
+            c.getSharedPreferences(PREF, 0).edit().remove(id).apply();
+            disarm(c, id);
+        }
+
+        static void show(Context c, String key, String title, long at) {
+            channel(c);
+            NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            Intent open = new Intent(c, MainActivity.class);
+            open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            PendingIntent op = PendingIntent.getActivity(c, key.hashCode(), open, flags());
+            Notification.Builder b;
+            if (Build.VERSION.SDK_INT >= 26) b = new Notification.Builder(c, CH); else b = new Notification.Builder(c);
+            b.setSmallIcon(android.R.drawable.ic_popup_reminder);
+            b.setContentTitle(title);
+            b.setContentText("حان موعد المهمة");
+            b.setWhen(at);
+            b.setAutoCancel(true);
+            b.setContentIntent(op);
+            b.setCategory(Notification.CATEGORY_REMINDER);
+            if (Build.VERSION.SDK_INT < 26) { b.setPriority(Notification.PRIORITY_HIGH); b.setDefaults(Notification.DEFAULT_ALL); }
+            nm.notify((key + "@" + at).hashCode(), b.build());
+        }
+
+        static void fireDue(Context c, long tol, long maxAge) {
+            SharedPreferences sp = c.getSharedPreferences(PREF, 0);
+            long now = System.currentTimeMillis();
+            for (Map.Entry<String, ?> e : sp.getAll().entrySet()) {
+                String key = e.getKey();
+                try {
+                    JSONObject o = new JSONObject(String.valueOf(e.getValue()));
+                    long a = o.getLong("a");
+                    int r = o.getInt("r");
+                    if (a <= now + tol) {
+                        if (now - a <= maxAge) show(c, key, o.getString("t"), a);
+                        if (r == 0) {
+                            sp.edit().remove(key).apply();
+                            disarm(c, key);
+                        } else {
+                            a = next(a, r, now + tol);
+                            o.put("a", a);
+                            sp.edit().putString(key, o.toString()).apply();
+                            arm(c, key, a);
+                        }
+                    } else {
+                        arm(c, key, a);
+                    }
+                } catch (Exception x) { }
+            }
+        }
+    }
+
+    public static class ReminderReceiver extends BroadcastReceiver {
+        public void onReceive(Context c, Intent in) {
+            Sched.fireDue(c, 30000L, Long.MAX_VALUE / 4);
+        }
+    }
+
+    public static class RestoreReceiver extends BroadcastReceiver {
+        public void onReceive(Context c, Intent in) {
+            Sched.fireDue(c, 0L, 86400000L);
+        }
+    }
+
+    class Bridge {
+        @JavascriptInterface
+        public void schedule(String id, String title, long at, int repeat) {
+            Sched.set(MainActivity.this, id, title, at, repeat);
+        }
+
+        @JavascriptInterface
+        public void cancel(String id) {
+            Sched.cancel(MainActivity.this, id);
+        }
+    }
+
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        Sched.channel(this);
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0) {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
+        }
+        wv = new WebView(this);
+        setContentView(wv);
+        WebSettings s = wv.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        wv.setWebViewClient(new WebViewClient() {
+            public void onPageFinished(WebView v, String u) {
+                try {
+                    String vn = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+                    v.evaluateJavascript("var ve=document.getElementById('ver');if(ve)ve.textContent='" + vn + "';", null);
+                } catch (Exception x) { }
+            }
+        });
+        wv.addJavascriptInterface(new Bridge(), "Android");
+        wv.loadUrl("file:///android_asset/index.html");
+        battery();
+    }
+
+    void battery() {
+        if (Build.VERSION.SDK_INT < 23) return;
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != 0) return;
+        SharedPreferences p = getSharedPreferences("app", 0);
+        if (p.getBoolean("batAsked", false)) return;
+        PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+        if (pm.isIgnoringBatteryOptimizations(getPackageName())) return;
+        p.edit().putBoolean("batAsked", true).apply();
+        try {
+            Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+            i.setData(Uri.parse("package:" + getPackageName()));
+            startActivity(i);
+        } catch (Exception x) { }
+    }
+}
