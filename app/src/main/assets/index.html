@@ -85,7 +85,7 @@ label{display:block;font-weight:600;margin:12px 0 6px;font-size:14px;color:var(-
 html[dir=ltr] #drawer{left:auto;right:0;transform:translateX(105%)}
 html[dir=ltr] #drawer.open{transform:translateX(0);box-shadow:-4px 0 16px rgba(0,0,0,.3)}
 .modal{display:none;position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(15,23,42,.55);z-index:40;align-items:center;justify-content:center;padding:20px}
-.sheet{background:var(--card);border-radius:20px;padding:18px;width:100%;max-width:340px}
+.sheet{background:var(--card);border-radius:20px;padding:18px;width:100%;max-width:340px;max-height:80vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .sheet h3{margin:0 0 12px;text-align:center}
 .sheet p{text-align:center;color:var(--mut2);word-break:break-word}
 .picker{position:relative;display:flex;justify-content:center;align-items:center;direction:ltr;gap:6px}
@@ -117,7 +117,7 @@ html[dir=ltr] #drawer.open{transform:translateX(0);box-shadow:-4px 0 16px rgba(0
 <div class="modal" id="dm"><div class="sheet"><h3 id="dmT"></h3><div id="dmB"></div><div class="row"><button class="pri" data-act="dmno" data-t="ok">تم</button></div></div></div>
 <div id="toast"></div>
 <script>
-var VER='24.0',KEY='tasks-v1',lang=localStorage.getItem('lang-v1')==='en'?'en':'ar',dark=(localStorage.getItem('theme-v1')||'dark')==='dark';
+var VER='25.0',KEY='tasks-v1',lang=localStorage.getItem('lang-v1')==='en'?'en':'ar',dark=(localStorage.getItem('theme-v1')||'dark')==='dark';
 var L={ar:{hTitle:'مهامي',hSub:'MyTasks',setT:'الإعدادات',setS:'إضافة المهام وتعديلها وحذفها',dark:'الوضع الداكن',lang:'اللغة',verL:'رقم النسخة',
 t_daily:'يومية',t_weekly:'أسبوعية',t_monthly:'شهرية',t_yearly:'سنوية',statD:'إنجاز اليوم',statW:'إنجاز الأسبوع',statM:'إنجاز الشهر',statY:'إنجاز السنة',
 hdD:'مهام اليوم',hdDx:'مهام ',hdW:'مهام هذا الأسبوع',hdWx:'مهام أسبوع ',hdM:'مهام هذا الشهر',hdMx:'مهام شهر ',hdY:'أهداف هذه السنة',hdYx:'أهداف سنة ',
