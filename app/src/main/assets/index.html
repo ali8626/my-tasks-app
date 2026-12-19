@@ -2,6 +2,8 @@
 :root{--c:#16a34a;--bg:#f1f5f9;--card:#fff;--tx:#0f172a;--mut:#64748b;--mut2:#475569;--bd:#eef2f7;--bd2:#e2e8f0;--soft:#f1f5f9;--top:#e5e5e5;--topt:#111;--topsm:#333;--ghbg:#e2e8f0;--ght:#334155;--cdbg:#fef2f2;--cdt:#b91c1c;--edbg:#fffbeb;--band:rgba(0,0,0,.07)}
 html.dark{--bg:#0f172a;--card:#1e293b;--tx:#f1f5f9;--mut:#94a3b8;--mut2:#cbd5e1;--bd:#334155;--bd2:#475569;--soft:#334155;--top:#1e293b;--topt:#f1f5f9;--topsm:#cbd5e1;--ghbg:#334155;--ght:#e2e8f0;--cdbg:#3b1d1d;--cdt:#fca5a5;--edbg:#3a3320;--band:rgba(255,255,255,.12);color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+::-webkit-scrollbar{display:none;width:0;height:0}
+html{scrollbar-width:none;overscroll-behavior:none}
 html,body{margin:0}
 body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--tx);font-size:16px}
 button{font-family:inherit;font-size:inherit;cursor:pointer;border:0}
@@ -9,8 +11,8 @@ input,select{font-family:inherit;font-size:16px}
 .top{background:var(--top);color:var(--topt);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5;box-shadow:0 2px 6px rgba(0,0,0,.18)}
 .brand{display:flex;align-items:center;gap:10px}
 .logo{width:46px;height:46px;border-radius:12px;flex-shrink:0;display:block}
-.hd h1{margin:0 0 6px;font-size:24px;line-height:1.4;font-weight:600}
-.hd small{display:block;font-size:14px;line-height:1.2;color:var(--topsm);margin-top:0}
+.hd h1{margin:0;font-size:24px;line-height:1.15;font-weight:600}
+.hd small{display:block;font-size:14px;line-height:1.2;color:var(--topsm);margin-top:2px}
 .hb{background:none;color:var(--topt);width:44px;height:44px;padding:0;font-size:24px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px}
 .hb span{display:block;width:26px;height:3px;background:var(--topt);border-radius:2px}
 .wrap{padding:12px;max-width:600px;margin:0 auto;padding-bottom:40px}
@@ -117,7 +119,7 @@ html[dir=ltr] #drawer.open{transform:translateX(0);box-shadow:-4px 0 16px rgba(0
 <div class="modal" id="dm"><div class="sheet"><h3 id="dmT"></h3><div id="dmB"></div><div class="row"><button class="pri" data-act="dmno" data-t="ok">تم</button></div></div></div>
 <div id="toast"></div>
 <script>
-var VER='25.0',KEY='tasks-v1',lang=localStorage.getItem('lang-v1')==='en'?'en':'ar',dark=(localStorage.getItem('theme-v1')||'dark')==='dark';
+var VER='26.0',KEY='tasks-v1',lang=localStorage.getItem('lang-v1')==='en'?'en':'ar',dark=(localStorage.getItem('theme-v1')||'dark')==='dark';
 var L={ar:{hTitle:'مهامي',hSub:'MyTasks',setT:'الإعدادات',setS:'إضافة المهام وتعديلها وحذفها',dark:'الوضع الداكن',lang:'اللغة',verL:'رقم النسخة',
 t_daily:'يومية',t_weekly:'أسبوعية',t_monthly:'شهرية',t_yearly:'سنوية',statD:'إنجاز اليوم',statW:'إنجاز الأسبوع',statM:'إنجاز الشهر',statY:'إنجاز السنة',
 hdD:'مهام اليوم',hdDx:'مهام ',hdW:'مهام هذا الأسبوع',hdWx:'مهام أسبوع ',hdM:'مهام هذا الشهر',hdMx:'مهام شهر ',hdY:'أهداف هذه السنة',hdYx:'أهداف سنة ',
@@ -126,7 +128,7 @@ u:[' يوم',' ساعة',' دقيقة'],j:' و ',sep:'، ',
 addT:'إضافة مهمة',editT:'تعديل مهمة',lblTitle:'العنوان',ph:'اكتب المهمة',lblDays:'الأيام',lblMDay:'يوم الشهر',lblDate:'التاريخ',lblTime:'الوقت',add:'إضافة',saveEdit:'حفظ التعديل',cancelEdit:'إلغاء التعديل',
 mD:'المهام اليومية',mW:'المهام الأسبوعية',mM:'المهام الشهرية',mY:'الأهداف السنوية',noTasks:'لا توجد مهام مضافة بعد',everyDay:'كل يوم',everyMonth:'كل شهر',everyYear:'كل سنة',dayN:'يوم ',
 tAdded:'تمت الإضافة ✓',tSaved:'تم حفظ التعديل ✓',tDel:'تم الحذف',tTitle:'اكتب عنوان المهمة',tDay:'اختر يوماً واحداً على الأقل',tDate:'اختر التاريخ',
-tHid:'تم إخفاء المهمة 🙈',tShow:'ظهرت المهمة من جديد 👁️',hidL:'مخفية',dayT:'مهام يوم {d}',dEmpty:'لا توجد مهام في هذا اليوم',
+tHid:'تم إخفاء المهمة',tShow:'ظهرت المهمة من جديد',hidL:'مخفية',dayT:'مهام يوم {d}',dEmpty:'لا توجد مهام في هذا اليوم',
 pickT:'اختر الوقت',ok:'تم',cancel:'إلغاء',delT:'حذف المهمة؟',del:'حذف',
 mon:['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'],ws:['أحد','إثن','ثلا','أرب','خمي','جمع','سبت'],wf:['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت']},
 en:{hTitle:'MyTasks',hSub:'Task board',setT:'Settings',setS:'Add, edit and delete tasks',dark:'Dark mode',lang:'Language',verL:'Version',
@@ -153,6 +155,9 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp
 function arr(p){return (lang==='ar')===p?'›':'‹'}
 function tcolor(t){for(var i=0;i<TABS.length;i++){if(TABS[i][0]===t)return TABS[i][1]}return '#16a34a'}
 function applyColor(t){document.documentElement.style.setProperty('--c',tcolor(t))}
+function eyeSvg(off){var a='viewBox="0 0 24 24" style="width:20px;height:20px;vertical-align:middle" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+if(off){return '<svg '+a+'><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12L9.88 9.88"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'}
+return '<svg '+a+'><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>'}
 var tasks=[];try{tasks=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){tasks=[]}
 if(!Array.isArray(tasks)){tasks=[]}
 function newForm(t){return {id:null,tab:t,time:'08:00',days:[],date:key(new Date()),mday:new Date().getDate()}}
@@ -237,7 +242,7 @@ if(t.tab==='daily'){meta+=' · '+T('everyDay')}
 if(t.tab==='weekly'){meta+=' · '+ORDER.filter(function(d){return t.days.indexOf(d)>-1}).map(function(d){return WS[d]}).join(T('sep'))}
 if(t.tab==='monthly'){meta+=' · '+T('dayN')+t.day+' · '+T('everyMonth')}
 if(t.tab==='yearly'){meta+=' · '+t.day+' '+MON[t.month-1]+' · '+T('everyYear')}
-h+='<div class="mrow'+(ed.id===t.id?' ed':'')+(t.hidden?' hid':'')+'"><div class="mi"><b>'+esc(t.text)+'</b><small>'+meta+(t.hidden?' · '+T('hidL'):'')+'</small></div><button class="ib" data-act="edit" data-id="'+t.id+'">✏️</button><button class="ib" data-act="hide" data-id="'+t.id+'">'+(t.hidden?'👁️':'🙈')+'</button><button class="ib" data-act="del" data-id="'+t.id+'">🗑️</button></div>'});
+h+='<div class="mrow'+(ed.id===t.id?' ed':'')+(t.hidden?' hid':'')+'"><div class="mi"><b>'+esc(t.text)+'</b><small>'+meta+(t.hidden?' · '+T('hidL'):'')+'</small></div><button class="ib" data-act="edit" data-id="'+t.id+'">✏️</button><button class="ib" data-act="hide" data-id="'+t.id+'">'+eyeSvg(!t.hidden)+'</button><button class="ib" data-act="del" data-id="'+t.id+'">🗑️</button></div>'});
 if(!l.length){h='<div class="empty">'+T('noTasks')+'</div>'}
 $('mlist').innerHTML=h}
 function openDay(k){var d=parse(k),list=[],h='',ws2=key(wstart(d));
